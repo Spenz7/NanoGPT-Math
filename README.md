@@ -2,22 +2,90 @@
 
 Fine-tuning a character-level NanoGPT model with Direct Preference Optimization (DPO) to solve arithmetic and single-variable algebra problems. Achieves **~88% accuracy** on a 75-question test set covering addition, subtraction, multiplication, division, and algebra.
 
-## Setup
+Teaching NanoGPT to Solve Math (DPO Fine-Tuning)
+================================================
 
-1. **Download the pretrained SFT model** (`gpt.pt`) from [this link](https://drive.google.com/file/d/1gIZw-HAB-tHtEYCmNugwlIV7R3WsgjjZ/view?usp=sharing) and place it in `./sft/`.
+Overview
+--------
 
-2. **Install dependencies**
-   ```bash
-   pip install torch numpy transformers datasets tiktoken wandb tqdm matplotlib
-   ```
+This project fine-tunes a pretrained NanoGPT model (originally trained on QA data) to solve simple algebra and arithmetic problems using **Direct Preference Optimization (DPO)**.
 
-## Training
+The base model can answer basic QA (e.g., "What's your name?") but fails on math problems. This project improves its performance by training it on **positive-negative response pairs**.
 
-Open and run `dpo/dpoFinal.ipynb` step by step. A GPU is recommended — training takes ~40 minutes for 10 epochs on a T4 GPU (e.g. Google Colab).
+* * * * *
 
-If running on Colab, use `dpoTest(forColab).ipynb` instead — it handles repo cloning and path adjustments automatically.
+Repository Structure
+--------------------
+```
+├── dpo/
+│   ├── dpo.pt                  # Fine-tuned model (output)
+│   ├── dpoFinal.ipynb          # Main notebook (RUN THIS)
+│   └── pos_neg_pairs.json      # Training dataset (positive-negative pairs)
+├── sft/
+│   └── meta.pkl                # Tokenizer / codebook
+├── configurator.py             # NanoGPT config (unchanged)
+├── model.py                    # NanoGPT model (unchanged)
+├── positivenegativedatapairs.py # Script to generate dataset
+├── eval_dpo.py                 # Accuracy evaluation script
+├── dpoTest(forColab).ipynb     # Optional: Colab version
+├── README.md
+```
 
-## Evaluating accuracy
+* * * * *
+
+Setup Instructions
+------------------
+
+### 1\. Download Pretrained Model
+
+Download the pretrained NanoGPT model (`gpt.pt`) from [this link](https://drive.google.com/file/d/1gIZw-HAB-tHtEYCmNugwlIV7R3WsgjjZ/view?usp=sharing) and place it in:
+
+```
+./sft/gpt.pt
+```
+
+Notes:
+
+-   This file is excluded via `.gitignore` (to stay under GitHub size limits)
+-   Each team member must download it separately
+
+* * * * *
+
+### 2\. Install Requirements
+
+```bash
+pip install torch numpy transformers datasets tiktoken wandb tqdm matplotlib
+```
+
+* * * * *
+
+### 3\. Running the Project
+
+The **main file to run is:**
+
+```
+dpo/dpoFinal.ipynb
+```
+
+Run all cells from top to bottom. This notebook includes data loading, DPO training, and model evaluation.
+
+* * * * *
+
+Training Notes
+--------------
+
+-   GPU is strongly recommended:
+    -   GPU: ~40 minutes (10 epochs)
+    -   CPU: ~3 hours
+
+### If you don't have a GPU
+
+Use Google Colab.
+
+* * * * *
+
+Evaluating Accuracy
+-------------------
 
 Run the eval script from the project root:
 
@@ -26,3 +94,60 @@ python eval_dpo.py
 ```
 
 This tests the trained `dpo/dpo.pt` model against 75 problems and prints per-question results and a final accuracy score.
+
+* * * * *
+
+Running on Google Colab (Optional)
+----------------------------------
+
+Use:
+
+```
+dpoTest(forColab).ipynb
+```
+
+This version:
+
+-   Clones the GitHub repository within Colab
+-   Adjusts file paths for the Colab environment
+-   Includes additional setup cells for remote execution
+
+### Important Notes
+
+-   This notebook is adapted from `dpo.ipynb`. The only differences are:
+    -   Additional initial cells to clone the repository (required for accessing project files in Colab)
+    -   Adjustments to file paths to ensure compatibility with the Colab environment
+-   When running the notebook:
+    -   Some output errors may appear initially; these are usually resolved by re-running the cells
+    -   If the Step 7 output is incorrect, it is likely due to inconsistencies with the corresponding code in `dpo.ipynb`
+-   The `dpo.ipynb` file in the `dpo/` folder should be treated as the reference implementation.
+
+* * * * *
+
+Dataset (Task 1)
+----------------
+
+Training data consists of **positive-negative pairs**:
+
+Example:
+
+-   Negative: `"x*8=48, x=? Sorry, I don't know!"`
+-   Positive: `"x*8=48, x=? The answer is 6 because 48/8 equals 6."`
+
+Stored in `dpo/pos_neg_pairs.json`. Dataset size: ~100k samples.
+
+* * * * *
+
+Key Notes
+---------
+
+-   Do **not** modify `model.py` or `configurator.py`
+-   Ensure the notebook runs top-to-bottom without errors and outputs are saved before submission
+
+* * * * *
+
+Additional Notes
+----------------
+
+-   A newer VS Code Colab extension exists, which may simplify running notebooks compared to the previous Colab workflow.
+-   More info: https://marketplace.visualstudio.com/items?itemName=Google.colab
